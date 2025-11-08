@@ -1,0 +1,8 @@
+Requirements
+— transformers==5.3.0
+— torch>=2.0.0
+— numpy
+— pandas
+— spacy
+— nltk
+— requests
