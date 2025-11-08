@@ -86,6 +86,42 @@ def main():
     print(f"Analysis saved to {args.output}")
     print(json.dumps(analysis, indent=4))
 
+def analyze_text_sentencewise(source_text: str, candidate_text: str):
+    """
+    Returns a dictionary with:
+    - overall scores
+    - sentence-wise breakdown for each sentence in candidate_text
+    """
+    sentences = ethos.core.split_sentences(candidate_text)
+    sentence_results = []
+
+    for sent in sentences:
+        ethos_score, factual, formal = ethos.compute_ethos_score(source_text, sent)
+        logos_score = logos.compute_logical_coherence(sent)
+        pathos_score = pathos.compute_pathos_score(sent)
+
+        sentence_results.append({
+            "sentence": sent,
+            "ethos": {
+                "score": ethos_score,
+                "factual_consistency": round(factual, 4),
+                "formality": round(formal, 4)
+            },
+            "logos": round(logos_score, 4),
+            "pathos": round(pathos_score, 4)
+        })
+
+    # Compute overall scores for candidate text
+    overall = {}
+    overall["ethos"] = sum(r["ethos"]["score"] for r in sentence_results) / len(sentence_results)
+    overall["logos"] = sum(r["logos"] for r in sentence_results) / len(sentence_results)
+    overall["pathos"] = sum(r["pathos"] for r in sentence_results) / len(sentence_results)
+
+    return {
+        "overall": {k: round(v, 4) for k, v in overall.items()},
+        "sentencewise": sentence_results
+    }
+
 
 # -----------------------------
 # Default testability
