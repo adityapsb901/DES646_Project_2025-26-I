@@ -4,6 +4,5 @@ numpy
 pandas
 spacy
 nltk
-re
 requests
 flask
