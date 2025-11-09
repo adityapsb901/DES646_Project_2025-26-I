@@ -1,8 +1,5 @@
 transformers>=4.46.3
-torch>=2.0.0
 numpy
-pandas
 spacy
-nltk
 requests
 flask
