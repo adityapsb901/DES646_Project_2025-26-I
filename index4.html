@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ethos — Argument Strength Analyzer</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+  :root{
+    --bg:#f5f7f8;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --text:#0f1724;
+    --glass: rgba(2,6,23,0.04);
+    --radius:12px;
+    --accent: #6b46ff;
+    --ethos: linear-gradient(90deg,#16a34a,#34d399);
+    --logos: linear-gradient(90deg,#f59e0b,#fb923c);
+    --pathos: linear-gradient(90deg,#ef4444,#fb7185);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:28px;
+  }
+
+  header.topbar{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:10px 20px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.78));
+    border-radius:999px;
+    width:100%;
+    max-width:1200px;
+    margin:0 auto 26px;
+    box-shadow:0 6px 18px rgba(2,6,23,0.06);
+  }
+  .brand {
+    display:flex;align-items:center;gap:12px;
+  }
+  .logo-img {
+    width:36px;height:36px;border-radius:8px;object-fit:contain;background:white;padding:4px;
+    box-shadow: 0 6px 12px rgba(0,0,0,0.06);
+  }
+  .title h1{margin:0;font-size:16px}
+  .title p{margin:0;font-size:12px;color:var(--muted)}
+
+  main.container{
+    max-width:1200px;
+    margin:0 auto;
+    display:flex;
+    flex-direction:column;
+    gap:36px;
+  }
+
+  .panel{
+    display:grid;
+    grid-template-columns: 1fr 420px;
+    gap:20px;
+    background:transparent;
+  }
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    padding:22px;
+    box-shadow:0 10px 30px rgba(2,6,23,0.05);
+    border:1px solid rgba(2,6,23,0.04);
+  }
+
+  .input-area{
+    min-height:200px;
+    width:100%;
+    border-radius:10px;
+    background: #fbfdff;
+    border:1px dashed rgba(2,6,23,0.04);
+    padding:16px;
+    resize:vertical;
+    font-size:14px;
+    color:var(--text);
+    outline:none;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+    min-height:220px;
+  }
+
+  .controls{
+    display:flex;
+    gap:12px;
+    justify-content:flex-start;
+    margin-top:14px;
+    align-items:center;
+  }
+  .btn{
+    padding:10px 14px;border-radius:999px;border:1px solid rgba(2,6,23,0.06);background:white;font-weight:600;cursor:pointer;
+  }
+  .btn.primary{
+    background:linear-gradient(90deg,var(--accent), #9f7aea);
+    color:white;border:none;box-shadow:0 8px 20px rgba(107,70,255,0.12);
+  }
+  .small-muted{font-size:13px;color:var(--muted)}
+
+  .analysis-title{font-weight:700;margin-bottom:6px}
+  .score-row{display:flex;flex-direction:column;gap:12px}
+  .score-item{display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .score-left{display:flex;flex-direction:column;gap:6px;flex:1}
+  .score-label{font-weight:600}
+  .score-bar{
+    height:12px;border-radius:999px;background:var(--glass);overflow:hidden;
+  }
+  .score-fill{height:100%;width:0;border-radius:999px;display:flex;align-items:center;padding-left:8px;font-size:12px;color:#071225;font-weight:700;transition:width 800ms ease;}
+  .score-value{width:36px;text-align:right;font-weight:700}
+
+  .quad-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:14px}
+  .quad-svg{width:360px;height:300px}
+  .quad-label{font-weight:700;margin-bottom:6px}
+  .quad-subtext{color:var(--muted);font-size:13px}
+
+  .sentences-card{padding:18px 18px 12px}
+  .sentences-list{max-height:340px;overflow:auto;padding-right:8px}
+  .sentence-item{display:flex;gap:12px;padding:12px 6px;border-bottom:1px dashed rgba(2,6,23,0.03)}
+  .s-text{flex:1;font-size:14px;color:var(--text)}
+  .s-stats{width:280px;display:flex;flex-direction:column;gap:6px}
+  .mini-bar{height:8px;border-radius:999px;background:var(--glass);overflow:hidden}
+  .mini-fill{height:100%;width:0;border-radius:999px}
+
+  .meta-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .badge{font-size:12px;padding:6px 8px;border-radius:999px;background:#fbfdff;border:1px solid rgba(2,6,23,0.03);color:var(--muted)}
+
+  .muted{color:var(--muted);font-size:13px}
+
+  @media (max-width:980px){
+    .panel{grid-template-columns:1fr}
+    .quad-svg{width:320px;height:260px}
+    .s-stats{width:100%}
+  }
+</style>
+</head>
+<body>
+  <header class="topbar" aria-hidden="false">
+    <div class="brand">
+      <!-- changed logo: uses user's logo.png -->
+      <img src="logo.png" alt="Logo" class="logo-img" onerror="this.style.display='none'">
+      <div class="title">
+        <h1 style="font-size:16px;margin-bottom:2px">ETHOS</h1>
+        <p style="margin:0;font-size:12px;color:var(--muted)">Argument Strength Analyzer</p>
+      </div>
+    </div>
+    <div style="margin-left:auto;color:var(--muted);font-size:13px">AI - Persuasive Writing</div>
+  </header>
+
+  <main class="container" role="main">
+    <div class="panel">
+      <section class="card" aria-labelledby="inputLabel">
+        <h2 id="inputLabel" style="margin:0 0 8px 0">Type or paste to analyze your text</h2>
+        <textarea id="inputText" class="input-area" placeholder="Type here" rows="7"></textarea>
+
+        <div class="controls">
+          <label style="display:inline-flex;align-items:center;gap:8px;">
+            <input id="fileInput" type="file" accept=".txt,.docx,.doc" style="display:none" />
+            <button class="btn" id="uploadBtn" title="Upload document">📎 Upload Doc</button>
+          </label>
+          <button id="analyzeBtn" class="btn primary">Analyze Text</button>
+        </div>
+      </section>
+
+      <aside class="card" aria-labelledby="resultsLabel">
+        <h3 id="resultsLabel" class="analysis-title">Analysis Results</h3>
+
+        <div class="score-row" id="overallScores">
+          <!-- initial zeros rendered by JS -->
+        </div>
+
+        <div class="quad-wrap" aria-hidden="false">
+          <!-- <div class="quad-label">Personality Trait Quadrilateral</div> -->
+          <svg id="quadSVG" class="quad-svg" viewBox="0 0 360 300" role="img" aria-label="Quadrilateral showing Factual Consistency, Formality, Logos, Pathos"></svg>
+          <div class="quad-subtext muted">Axes: Factual Consistency (top), Formality (right), Logos (bottom), Pathos (left). Values shown as percentages.</div>
+        </div>
+      </aside>
+    </div>
+
+    <div style="height:8px"></div>
+
+    <section class="card sentences-card">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <h3 style="margin:0">Sentence - By - Sentence Analysis</h3>
+        <div class="muted">Detailed breakdown</div>
+      </div>
+      <div class="sentences-list" id="sentencesList" style="margin-top:12px">
+        <!-- initially empty -->
+      </div>
+    </section>
+
+  </main>
+
+<script>
+/* Sample backend JSON used on Analyze (you can replace with real API) */
+const sampleData = {
+  "overall": {"ethos": {"score": 0.85, "factual_consistency": 0.9, "formality": 0.78} , "logos": 0.65, "pathos": 0.71},
+  "sentencewise": [
+    {
+      "sentence": "The Eiffel Tower was completed in 1889.",
+      "ethos": {"score": 0.85, "factual_consistency": 0.9, "formality": 0.78},
+      "logos": 0.74,
+      "pathos": 0.64
+    },
+    {
+      "sentence": "It inspires millions of tourists every year.",
+      "ethos": {"score": 0.81, "factual_consistency": 0.83, "formality": 0.76},
+      "logos": 0.72,
+      "pathos": 0.78
+    }
+  ]
+};
+
+/* Utilities */
+function clamp01(v){ v = Number(v) || 0; return Math.max(0, Math.min(1, v)); }
+function scale10(v){ return Math.round(clamp01(v)*10*10)/10; } // 1 decimal
+function pctFrom10(v){ return Math.round(Math.max(0, Math.min(10, v))*10); }
+function format1(v){ return (Number(v).toFixed(1)); }
+
+/* Render overall: supports showing zeros when overall is null/empty */
+function renderOverall(overall){
+  const container = document.getElementById('overallScores');
+  container.innerHTML = '';
+
+  // when overall falsy -> zeros
+  const ethos = overall ? scale10(overall?.ethos?.score ?? 0) : 0;
+  const logos = overall ? scale10(overall?.logos ?? 0) : 0;
+  const pathos = overall ? scale10(overall?.pathos ?? 0) : 0;
+
+  const items = [
+    {key:'Ethos', val:ethos, css:'ethos', grad:'background:var(--ethos);'},
+    {key:'Pathos', val:pathos, css:'pathos', grad:'background:var(--pathos);'},
+    {key:'Logos', val:logos, css:'logos', grad:'background:var(--logos);'}
+  ];
+
+  items.forEach(item=>{
+    const div = document.createElement('div');
+    div.className = 'score-item';
+    div.innerHTML = `
+      <div class="score-left">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="score-label">${item.key}</div>
+          <div class="muted" style="font-weight:600">${format1(item.val)}/10</div>
+        </div>
+        <div class="score-bar" aria-hidden="true">
+          <div class="score-fill ${item.css}" style="width:0; ${item.grad}"></div>
+        </div>
+      </div>
+    `;
+    container.appendChild(div);
+
+    // animate fill width next frame (if zero, stays 0)
+    window.requestAnimationFrame(()=> {
+      const fill = div.querySelector('.score-fill');
+      fill.style.width = pctFrom10(item.val) + '%';
+    });
+  });
+}
+
+/* Draw quadrilateral: when overall falsy -> all zeros */
+function drawQuadrilateral(overall){
+  const svg = document.getElementById('quadSVG');
+  const w = 360, h = 300;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.innerHTML = '';
+
+  const cx = w/2, cy = h/2;
+  const maxR = Math.min(w,h) * 0.28;
+
+  const factual = overall ? clamp01(overall?.ethos?.factual_consistency ?? 0) : 0;
+  const formality = overall ? clamp01(overall?.ethos?.formality ?? 0) : 0;
+  const logos = overall ? clamp01(overall?.logos ?? 0) : 0;
+  const pathos = overall ? clamp01(overall?.pathos ?? 0) : 0;
+
+  const axes = [
+    {name:'Factual Consistency', v:factual, angle:-90},
+    {name:'Formality', v:formality, angle:0},
+    {name:'Logos', v:logos, angle:90},
+    {name:'Pathos', v:pathos, angle:180}
+  ];
+
+  function polar(angleDeg, fraction){
+    const rad = angleDeg * Math.PI/180;
+    const r = fraction * maxR;
+    return {x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad)};
+  }
+
+  for(let layer = 4; layer >= 1; layer--){
+    const f = layer/4;
+    const pts = axes.map(a=>{
+      const p = polar(a.angle, f);
+      return `${p.x},${p.y}`;
+    }).join(' ');
+    const poly = document.createElementNS('http://www.w3.org/2000/svg','polygon');
+    poly.setAttribute('points', pts);
+    poly.setAttribute('fill','none');
+    poly.setAttribute('stroke','#9aa4b2');
+    poly.setAttribute('stroke-opacity','0.12');
+    poly.setAttribute('stroke-dasharray', layer===4 ? '6,6' : '4,6');
+    poly.setAttribute('stroke-width','0.8');
+    svg.appendChild(poly);
+  }
+
+  axes.forEach(a=>{
+    const end = polar(a.angle, 1.02);
+    const inner = polar(a.angle, 0.05);
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', cx);
+    line.setAttribute('y1', cy);
+    line.setAttribute('x2', inner.x);
+    line.setAttribute('y2', inner.y);
+    line.setAttribute('stroke','#0f1724');
+    line.setAttribute('stroke-opacity','0.06');
+    line.setAttribute('stroke-width','1');
+    svg.appendChild(line);
+
+    const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('cx', end.x);
+    dot.setAttribute('cy', end.y);
+    dot.setAttribute('r', 4);
+    dot.setAttribute('fill','#334155');
+    dot.setAttribute('fill-opacity','0.9');
+    svg.appendChild(dot);
+
+    const perc = Math.round(a.v * 100) + '%';
+    const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+    txt.setAttribute('x', end.x + (a.angle === 0 ? 18 : a.angle === 180 ? -18 : 0));
+    txt.setAttribute('y', end.y + (a.angle === 90 ? 18 : a.angle === -90 ? -10 : 4));
+    txt.setAttribute('text-anchor', a.angle === 180 ? 'end' : a.angle === 0 ? 'start' : 'middle');
+    txt.setAttribute('font-size','13');
+    txt.setAttribute('fill','#0f1724');
+    txt.setAttribute('opacity','0.9');
+    txt.textContent = perc;
+    svg.appendChild(txt);
+
+    const lab = document.createElementNS('http://www.w3.org/2000/svg','text');
+    const labelPos = polar(a.angle, 0.72);
+    lab.setAttribute('x', labelPos.x);
+    lab.setAttribute('y', labelPos.y + 4);
+    lab.setAttribute('text-anchor','middle');
+    lab.setAttribute('font-size','11');
+    lab.setAttribute('fill','#374151');
+    lab.setAttribute('opacity','0.9');
+    lab.textContent = a.name;
+    svg.appendChild(lab);
+  });
+
+  const polyPoints = axes.map(a=>{
+    const p = polar(a.angle, a.v);
+    return `${p.x},${p.y}`;
+  }).join(' ');
+
+  const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+  const grad = document.createElementNS('http://www.w3.org/2000/svg','linearGradient');
+  grad.setAttribute('id','quadGrad');
+  grad.setAttribute('x1','0%'); grad.setAttribute('y1','0%'); grad.setAttribute('x2','100%'); grad.setAttribute('y2','100%');
+  const stop1 = document.createElementNS('http://www.w3.org/2000/svg','stop'); stop1.setAttribute('offset','0%'); stop1.setAttribute('stop-color','#c7b3ff'); stop1.setAttribute('stop-opacity','0.28');
+  const stop2 = document.createElementNS('http://www.w3.org/2000/svg','stop'); stop2.setAttribute('offset','100%'); stop2.setAttribute('stop-color','#a7f3d0'); stop2.setAttribute('stop-opacity','0.18');
+  grad.appendChild(stop1); grad.appendChild(stop2); defs.appendChild(grad);
+  svg.appendChild(defs);
+
+  const poly = document.createElementNS('http://www.w3.org/2000/svg','polygon');
+  poly.setAttribute('points', polyPoints);
+  poly.setAttribute('fill','url(#quadGrad)');
+  poly.setAttribute('stroke','#6b46ff');
+  poly.setAttribute('stroke-opacity','0.18');
+  poly.setAttribute('stroke-width','1.2');
+  poly.setAttribute('fill-opacity','0.9');
+  svg.appendChild(poly);
+
+  axes.forEach(a=>{
+    const p = polar(a.angle, a.v);
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx', p.x);
+    c.setAttribute('cy', p.y);
+    c.setAttribute('r', 6);
+    c.setAttribute('fill','#fff');
+    c.setAttribute('stroke','#6b46ff');
+    c.setAttribute('stroke-width','1');
+    g.appendChild(c);
+    const t = document.createElementNS('http://www.w3.org/2000/svg','title');
+    t.textContent = `${a.name}: ${Math.round(a.v*100)}%`;
+    g.appendChild(t);
+    svg.appendChild(g);
+  });
+}
+
+/* Render sentences: initially empty */
+function renderSentences(list){
+  const container = document.getElementById('sentencesList');
+  container.innerHTML = '';
+  if(!list || list.length === 0){
+    // show placeholder message
+    const p = document.createElement('div');
+    p.className = 'muted';
+    p.style.padding = '12px';
+    p.textContent = 'No analysis yet. Paste your text or upload a document and click Analyze Text.';
+    container.appendChild(p);
+    return;
+  }
+
+  list.forEach((s, idx)=>{
+    const ethos = scale10(s.ethos?.score ?? 0);
+    const factual = scale10(s.ethos?.factual_consistency ?? 0);
+    const formality = scale10(s.ethos?.formality ?? 0);
+    const logos = scale10(s.logos ?? 0);
+    const pathos = scale10(s.pathos ?? 0);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'sentence-item';
+    wrap.innerHTML = `
+      <div class="s-text"><strong>•</strong> <em style="font-weight:600">"${escapeHtml(s.sentence)}"</em></div>
+      <div class="s-stats">
+        <div style="display:flex;justify-content:space-between"><div class="muted">Ethos</div><div style="font-weight:700;color:#047857">${format1(ethos)}/10</div></div>
+        <div class="mini-bar"><div class="mini-fill" data-role="ethos" style="background:linear-gradient(90deg,#16a34a,#34d399);width:0%"></div></div>
+
+        <div style="display:flex;justify-content:space-between;margin-top:6px"><div class="muted">Logos</div><div style="font-weight:700;color:#b45309">${format1(logos)}/10</div></div>
+        <div class="mini-bar"><div class="mini-fill" data-role="logos" style="background:linear-gradient(90deg,#f59e0b,#fb923c);width:0%"></div></div>
+
+        <div style="display:flex;justify-content:space-between;margin-top:6px"><div class="muted">Pathos</div><div style="font-weight:700;color:#b91c1c">${format1(pathos)}/10</div></div>
+        <div class="mini-bar"><div class="mini-fill" data-role="pathos" style="background:linear-gradient(90deg,#ef4444,#fb7185);width:0%"></div></div>
+
+        <div class="meta-row">
+          <div class="badge">Factual: ${format1(factual)}/10</div>
+          <div class="badge">Formality: ${format1(formality)}/10</div>
+        </div>
+      </div>
+    `;
+    container.appendChild(wrap);
+
+    // animate mini fills
+    requestAnimationFrame(()=>{
+      wrap.querySelector('[data-role="ethos"]').style.width = pctFrom10(ethos) + '%';
+      wrap.querySelector('[data-role="logos"]').style.width = pctFrom10(logos) + '%';
+      wrap.querySelector('[data-role="pathos"]').style.width = pctFrom10(pathos) + '%';
+    });
+  });
+}
+
+/* small HTML escape */
+function escapeHtml(s){
+  if(!s) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* INITIAL EMPTY RENDER: zeros in all places */
+function renderEmpty(){
+  renderOverall(null);        // shows zeros
+  drawQuadrilateral(null);    // shows quad at 0%
+  renderSentences([]);        // shows placeholder
+}
+
+/* Render from actual data */
+function renderAllFromData(d){
+  renderOverall(d.overall || {});
+  drawQuadrilateral(d.overall || {});
+  renderSentences(d.sentencewise || []);
+}
+
+/* Initial load -> show zeros */
+renderEmpty();
+
+/* Analyze button behaviour */
+document.getElementById('analyzeBtn').addEventListener('click', ()=>{
+  const btn = document.getElementById('analyzeBtn');
+  const prev = btn.textContent;
+  btn.textContent = 'Analyzing...';
+  btn.disabled = true;
+
+  setTimeout(()=>{
+    const userText = document.getElementById('inputText').value.trim();
+    if(userText.length){
+      // For demo: mild deterministic tweak to sample data based on text length
+      const len = Math.min(2000, userText.length);
+      const boost = Math.min(0.2, len/2000 * 0.2);
+      const newData = JSON.parse(JSON.stringify(sampleData));
+      newData.overall.logos = Math.min(1, (sampleData.overall.logos || 0) + boost);
+      newData.overall.pathos = Math.min(1, (sampleData.overall.pathos || 0) + boost*0.2);
+      newData.sentencewise = newData.sentencewise.map((s, i)=>{
+        // small variation
+        return {...s, logos: Math.min(1, (s.logos||0) + boost*0.6)};
+      });
+      renderAllFromData(newData);
+    } else {
+      // If no text but user clicked Analyze, render sampleData (you can change to require text)
+      renderAllFromData(sampleData);
+    }
+
+    btn.textContent = prev;
+    btn.disabled = false;
+  }, 700);
+});
+
+/* Upload button (simple .txt preview) */
+document.getElementById('uploadBtn').addEventListener('click', ()=>{
+  document.getElementById('fileInput').click();
+});
+document.getElementById('fileInput').addEventListener('change', (ev)=>{
+  const f = ev.target.files && ev.target.files[0];
+  if(!f) return;
+  if(f.type === 'text/plain' || f.name.endsWith('.txt')){
+    const reader = new FileReader();
+    reader.onload = () => { document.getElementById('inputText').value = reader.result; };
+    reader.readAsText(f);
+  } else {
+    alert('Upload supported for plain .txt in demo. For .docx/.doc, send file to backend to extract text.');
+  }
+});
+</script>
+</body>
+</html>
